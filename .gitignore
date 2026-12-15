@@ -1,0 +1,40 @@
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.xdv
+
+# Build
+build/
+**/build/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.ckpt
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datasets
+offside-code/data/*
+!offside-code/data/README.md
+
+# Editors
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
