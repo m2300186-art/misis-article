@@ -61,5 +61,5 @@ python tests/test_geometry.py
 ├── figures/                # рисунки статьи
 ├── offside-code/           # код, тесты, эксперименты и результаты
 ├── Makefile                # локальная сборка статьи
-└── .github/workflows/      # автоматическая сборка статьи и тесты кода
+
 ```
