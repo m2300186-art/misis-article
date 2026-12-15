@@ -1,0 +1,68 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  latex:
+    name: Build LaTeX article
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: wtfjoke/setup-tectonic@v4.0.6
+        with:
+          tectonic-version: "0.17.0"
+
+      - name: Build article
+        shell: bash
+        run: |
+          mkdir -p build
+          tectonic -o build article.tex
+
+  python:
+    name: Check Python project
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: offside-code/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r offside-code/requirements.txt
+
+      - name: Check Python syntax
+        run: python -m compileall -q offside-code
+
+      - name: Run geometry tests
+        working-directory: offside-code
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "tests")
+          import test_geometry as tests
+
+          checks = (
+              tests.test_pitch,
+              tests.test_camera_homography_consistency,
+              tests.test_dlt_and_lm_exact,
+              tests.test_theta_roundtrip_and_cov,
+              tests.test_zero_error_with_true_h,
+          )
+
+          for check in checks:
+              check()
+              print(f"OK {check.__name__}")
+          PY
