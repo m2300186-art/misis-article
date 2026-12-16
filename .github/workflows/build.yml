@@ -24,6 +24,14 @@ jobs:
           mkdir -p build
           tectonic -o build article.tex
 
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: article-pdf
+          path: build/article.pdf
+          if-no-files-found: error
+          retention-days: 5
+
   python:
     name: Check Python project
     runs-on: ubuntu-latest
