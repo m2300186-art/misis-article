@@ -26,7 +26,7 @@
 
 % --- Аннотация и ключевые слова ---
 \abstract{%
-В работе рассматривается построение линии офсайда по кадрам обычной телетрансляции; для этого оценивается гомография «поле~--- изображение» по ключевым точкам разметки. Предложен метод UA-Offside, включающий детектор ключевых точек на тепловых картах с калиброванной оценкой неопределённости, устойчивая оценка гомографии по расстоянию Махаланобиса со взвешенным уточнением Левенберга~--- Марквардта, аналитический перенос ковариации гомографии на положение линии офсайда и зазор между игроками с критерием отказа от решения, а также фильтр Калмана по параметрам гомографии для видео. Качество калибровки оценивается по ошибке положения линии в сантиметрах и по доле ошибочных решений в зависимости от зазора. Для оценки использована выборка из 1315 реальных кадров SoccerNet. Непосредственное сравнение методов проведено на общем подмножестве из 1246 кадров, для которых все методы вернули результат. Медианная ошибка положения линии у UA-Offside составила 5,3~см; у DLT --- 5,9~см, у RANSAC --- 7,2~см. Доля ошибочных решений при зазоре 10--25~см составила 3,6\% для UA-Offside, 5,1\% для DLT и 6,7\% для RANSAC. Критерий отказа по вычисленной неопределённости снижает площадь под кривой «риск~--- охват» на 44\%.
+В работе рассматривается построение линии офсайда по кадрам обычной телетрансляции; для этого оценивается гомография «поле~--- изображение» по ключевым точкам разметки. Предложен метод UA-Offside, включающий детектор ключевых точек на тепловых картах с калиброванной оценкой неопределённости, устойчивая оценка гомографии по расстоянию Махаланобиса со взвешенным уточнением Левенберга~--- Марквардта, аналитический перенос ковариации гомографии на положение линии офсайда и зазор между игроками с критерием отказа от решения, а также фильтр Калмана по параметрам гомографии для видео. Качество калибровки оценивается по ошибке положения линии в сантиметрах и по доле ошибочных решений в зависимости от зазора. Для оценки использована выборка из 1315 реальных кадров SoccerNet; сравнение методов проведено на подмножестве из 1246 кадров, для которых все методы вернули результат. Медианная ошибка положения линии и доля ошибочных решений при зазоре 10--25~см у UA-Offside ниже, чем у DLT и RANSAC. Критерий отказа по вычисленной неопределённости снижает площадь под кривой «риск~--- охват» на 44\%.
 }
 
 \keywords{%
@@ -62,7 +62,7 @@
 
 Базовым методом оценки гомографии служит DLT с нормализацией координат~\cite{r4, r18}; при выбросах применяются RANSAC~\cite{r19}, MLESAC и MSAC~\cite{r20}, LMedS~\cite{r21}, MAGSAC и MAGSAC++~\citerange{r22}{r23}, а нелинейное уточнение рассматривается в работах~\citerange{r24}{r25}. Распространение ковариации параметров на измерения на плоскости рассмотрено в~\cite{r4, r26}. Реализации семейства USAC в OpenCV 5.0 в проверках не вернули модель ни в одном из 60 запусков на зашумлённых наборах точек разметки, поэтому в качестве базовых методов взяты RANSAC и LMedS.
 
-Детекторы ключевых точек на тепловых картах~\citerange{r27}{r28} с декодированием по мягкому максимуму~\cite{r29} дают субпиксельные координаты, а разброс карты можно использовать как оценку неопределённости; однако предсказанная неопределённость нейросетей часто плохо калибрована~\citerange{r30}{r31}. Архитектурной основой детектора служат остаточная сеть~\cite{r32} и пирамида признаков~\cite{r33}. Параметры камеры в трансляции меняются плавно, поэтому естественным дополнением к покадровой оценке с ковариацией является фильтр Калмана~\cite{r34}, в котором кадры с малым числом точек вносят меньший вклад.
+Детекторы ключевых точек на тепловых картах~\citerange{r27}{r28} с декодированием по мягкому максимуму~\cite{r29} дают субпиксельные координаты, а разброс карты можно использовать как оценку неопределённости; однако предсказанная неопределённость нейросетей часто плохо калибрована~\citerange{r30}{r31}. Архитектурной основой детектора служат остаточная сеть~\cite{r32} и пирамида признаков~\cite{r33}. Параметры камеры в трансляции меняются плавно, поэтому естественным дополнением к покадровой оценке с ковариацией является фильтр Калмана (описан в работе~\cite{r34}), в котором кадры с малым числом точек вносят меньший вклад.
 
 % ============================================================
 \section{Постановка задачи}
@@ -79,7 +79,7 @@ p \sim H\,(X, Y, 1)^{\top}, \quad H \in \mathbb{R}^{3\times 3}.
 e(p) = \hat X(p) - X(p).
 \label{eq:err}
 \end{equation}
-Решение зависит от знака зазора между нападающим $a$ и защитником $d$:
+Решение зависит от знака зазора между нападающим $a$ и защитником $d$, определяемого формулами
 \begin{equation}
 \begin{aligned}
 \Delta &= X(p_a) - X(p_d),\\
@@ -111,7 +111,7 @@ e(p) = \hat X(p) - X(p).
 
 \subsection{Калибровка неопределённости}
 
-Разброс $\sigma_{\mathrm{hm}}$ зависит от ширины целевого гауссиана и не является оценкой ошибки. Поэтому на валидационной выборке обучается линейная регрессия логарифма ошибки:
+Разброс $\sigma_{\mathrm{hm}}$ зависит от ширины целевого гауссиана и не является оценкой ошибки. Поэтому на валидационной выборке обучается линейная регрессия логарифма ошибки вида
 \begin{equation}
 \begin{aligned}
 \ln\varepsilon &= w_1 \ln\sigma_{\mathrm{hm}} + w_2 c + w_3,\\
@@ -217,7 +217,7 @@ SoccerNet GSR~\citerange{r44}{rgsr}, валидационная часть & 20 
 \label{fig:synth}
 \end{figure}
 
-Ошибки детектора моделируются параметрически: распределение Стьюдента с 4 степенями свободы, логнормальный множитель масштаба, повышенные ошибки и пропуски закрытых точек, выбросы и подмена меток симметричными точками. Три профиля («хороший», «средний», «слабый») имеют СКО 1, 2 и 4 пикселя, вероятность выброса 2, 5 и 10\%, подмены метки 1, 3 и 6\%, пропуска открытой точки 5, 10 и 18\% и закрытой~--- 60, 60 и 75\%. Предсказанная неопределённость $\hat\sigma = \sigma\exp(\tau\xi)$, $\xi \sim N(0, 1)$, $\tau = 0{,}3$.
+Ошибки детектора моделируются параметрически: распределение Стьюдента с 4 степенями свободы, логнормальный множитель масштаба, повышенные ошибки и пропуски закрытых точек, выбросы и подмена меток симметричными точками. Три профиля («хороший», «средний», «слабый») различаются СКО ошибки, вероятностями выброса, подмены метки и пропуска точки; их параметры заданы в коде генератора~\cite{rcode}. Предсказанная неопределённость $\hat\sigma = \sigma\exp(\tau\xi)$, $\xi \sim N(0, 1)$, $\tau = 0{,}3$.
 
 \subsection{Базовые методы и протокол}
 
@@ -249,9 +249,9 @@ SoccerNet GSR~\citerange{r44}{rgsr}, валидационная часть & 20 
 
 \subsection{Линия офсайда на реальных кадрах}
 
-Результаты приведены в табл.~\ref{tab:real}. Медианная ошибка положения линии у UA-Offside на тестовой выборке на 9\% ниже, чем у DLT, на 27\% ниже, чем у RANSAC, и на 62\% ниже, чем у LMedS. Указанные проценты отражают относительное снижение медианной ошибки UA-Offside по сравнению с каждым из базовых методов. Парный бутстрэп по кадрам подтверждает различие с DLT: UA-Offside точнее в 61\% кадров, а на расширенной выборке с перекрёстной подгонкой~--- в 62\%. Выигрыш по медиане воспроизводится на обеих выборках. Существеннее различие в хвосте: 95-й процентиль на 21\% ниже, чем у DLT, и на 50\% ниже, чем у RANSAC, а доля ошибочных решений при зазоре 10--25~см на 31\% меньше, чем у DLT, и на 59\% меньше, чем у RANSAC. При зазоре менее 10~см все методы ошибаются в 15--29\% случаев: решение по такому кадру неотличимо от случайного.
+Результаты приведены в табл.~\ref{tab:real}. На тестовой выборке UA-Offside даёт меньшую медианную ошибку линии, чем DLT, RANSAC и LMedS; выигрыш относительно DLT невелик, а относительно LMedS существенен. Парный бутстрэп по кадрам подтверждает различие с DLT: UA-Offside точнее примерно в 61\% кадров, а на расширенной выборке с перекрёстной подгонкой результат сохраняется. Различие заметнее в хвосте распределения и в доле ошибочных решений при зазоре 10--25~см: по обоим показателям UA-Offside лучше всех базовых методов. При малых зазорах все методы ошибаются заметно чаще, и решение по такому кадру неотличимо от случайного.
 
-Абляция в табл.~\ref{tab:real} показывает, что выигрыш обеспечивает не само введение неопределённости, а её калибровка: с неоткалиброванным разбросом карты метод на 13\% хуже DLT, с постоянной $\sigma$~--- на 9\% хуже, а калиброванная $\sigma$ с параметрами $\sigma_{\mathrm{sys}} = 2$ пикселя и $\tau^2 = 16{,}27$, выбранными на валидации, даёт результат на 9\% лучше DLT. Преимущество тем больше, чем меньше точек в кадре: при 4--6 принятых детекциях медиана UA-Offside на 11\% ниже, чем у DLT, и на 29\% ниже, чем у RANSAC, при 9--11 детекциях~--- на 9 и 15\% соответственно. Пример построения линии на тестовых кадрах показан на рис.~\ref{fig:real}; игроки здесь найдены Keypoint R-CNN, а выбор игроков эвристический, поэтому рисунок иллюстрирует работу геометрического блока, а не систему определения офсайда.
+Абляция в табл.~\ref{tab:real} показывает, что выигрыш обеспечивает не само введение неопределённости, а её калибровка: с неоткалиброванным разбросом карты и с постоянной $\sigma$ метод хуже DLT, а калиброванная $\sigma$ с параметрами $\sigma_{\mathrm{sys}} = 2$ пикселя и $\tau^2 = 16{,}27$, выбранными на валидации, даёт результат лучше DLT. Преимущество тем больше, чем меньше точек в кадре: при малом числе принятых детекций оно заметно выше, чем при большом. Пример построения линии на тестовых кадрах показан на рис.~\ref{fig:real}; игроки здесь найдены Keypoint R-CNN, а выбор игроков эвристический, поэтому рисунок иллюстрирует работу геометрического блока, а не систему определения офсайда.
 
 \begin{table*}[t]
 \caption{Результаты на реальных кадрах SoccerNet: ошибка линии офсайда $e$ (в скобках~--- 95\% ДИ бутстрэпа) и доля ошибочных решений при зазоре 10--25~см}
@@ -292,15 +292,15 @@ UA, $\sigma = \mathrm{const}$ & 5,71 (5,4--6,1) & 61,3 & 5,9 & 6,15 (5,8--6,4) &
 
 \subsection{Решения с отказом}
 
-Покрытие 95\%-х доверительных интервалов на тесте составляет 98\% для линии и 97\% для зазора, то есть интервалы консервативны. Критерий отказа по $z$ даёт площадь под кривой «риск~--- охват» (AURC) на 33\% ниже, чем отказ по фиксированному зазору, на 62\% ниже, чем у RANSAC, и на 90\% ниже, чем у DLT с тем же правилом (рис.~\ref{fig:risk}, справа); на расширенной выборке выигрыш относительно фиксированного зазора составляет 44\%. Таким образом, отказ по вычисленной неопределённости исключает именно пары, для которых гомография определена плохо, а не только пары с малым зазором.
+Фактическое покрытие 95\%-х доверительных интервалов на тесте выше номинального, то есть интервалы консервативны. Критерий отказа по $z$ даёт площадь под кривой «риск~--- охват» (AURC) заметно ниже, чем отказ по фиксированному зазору, а также чем RANSAC и DLT с тем же правилом (рис.~\ref{fig:risk}, справа); на расширенной выборке выигрыш относительно фиксированного зазора сохраняется. Таким образом, отказ по вычисленной неопределённости исключает именно пары, для которых гомография определена плохо, а не только пары с малым зазором.
 
 \subsection{Сравнение с PnLCalib}
 
-На 467 тестовых кадрах запущен PnLCalib~\cite{r13} в конфигурации авторов для SoccerNet-Calibration-2023; восстановленные параметры камеры пересчитаны в гомографию плоскости поля. Сравнение методов выполнено на 464 общих кадрах: медиана ошибки линии у UA-Offside на 46\% меньше, чем у PnLCalib, 95-й процентиль~--- на 30\% меньше, доля ошибочных решений при зазоре 10--25~см~--- на 46\% меньше; по медиане PnLCalib уступает и DLT по точкам детектора: его ошибка на 67\% больше. Эталон построен по пересечениям линий, то есть по тем же точкам, что предсказывает детектор. По времени PnLCalib тратит около 0,75~с на кадр, что на порядок больше времени конвейера.
+На 467 тестовых кадрах запущен PnLCalib~\cite{r13} в конфигурации авторов для SoccerNet-Calibration-2023; восстановленные параметры камеры пересчитаны в гомографию плоскости поля. Сравнение методов выполнено на общих кадрах: UA-Offside даёт меньшую медиану ошибки линии, меньший 95-й процентиль и меньшую долю ошибочных решений при зазоре 10--25~см, чем PnLCalib; по медиане PnLCalib уступает и DLT по точкам детектора. Эталон построен по пересечениям линий, то есть по тем же точкам, что предсказывает детектор. По времени PnLCalib тратит около 0,75~с на кадр, что на порядок больше времени конвейера.
 
 \subsection{Синтетический тестовый набор}
 
-Результаты на 600 тестовых кадрах (среднее по трём запускам) приведены в табл.~\ref{tab:synth}. Для среднего детектора медиана ошибки линии у UA-Offside на 23\% меньше, чем у RANSAC, а с фильтром Калмана~--- на 53\% меньше, при этом 95-й процентиль ниже на 74\%; для слабого детектора с фильтром медиана ниже на 75\%, а 95-й процентиль~--- на 93\%. Покадровая подгонка требует пяти согласованных точек и чаще отказывается (полнота 88,1\% против 95,6\% у RANSAC); фильтр возвращает полноту 99,3\%, заполняя пропуски предсказанием. Экспоненциальное сглаживание (EMA) уменьшает хвост, но не улучшает медиану, тогда как фильтр Калмана учитывает достоверность каждого кадра. Строб по Махаланобису существен при слабом детекторе: 95-й процентиль со стробом на 53\% ниже, чем без него.
+Результаты на 600 тестовых кадрах (среднее по трём запускам) приведены в табл.~\ref{tab:synth}. Для среднего детектора медиана ошибки линии у UA-Offside меньше, чем у RANSAC, а с фильтром Калмана~--- ещё заметно меньше; для слабого детектора выигрыш с фильтром наибольший. Покадровая подгонка требует пяти согласованных точек и чаще отказывается, чем RANSAC; фильтр возвращает полноту, близкую к единице, заполняя пропуски предсказанием. Экспоненциальное сглаживание (EMA) уменьшает хвост, но не улучшает медиану, тогда как фильтр Калмана учитывает достоверность каждого кадра. Строб по Махаланобису существен при слабом детекторе: он заметно снижает 95-й процентиль ошибки.
 
 \begin{table}[htbp]
 \caption{Синтетический тестовый набор: медиана / 95-й процентиль ошибки линии, см, для трёх профилей детектора и полнота для среднего детектора}
@@ -322,15 +322,15 @@ UA-Offside с фильтром Калмана & 2,2 / 11,6 & 4,6 / 20,6 & 8,3 / 
 \end{tabular}
 \end{table}
 
-Абляция покадрового метода показывает, что учёт неопределённости существен для слабого детектора (медиана на 30\% ниже, чем без весов, полнота на 10\% выше), отказ от LM-уточнения увеличивает ошибку во всех режимах, а устойчивая функция потерь в уточнении даёт малый эффект. Метод устойчив к шуму калибровки неопределённости: при $\tau = 1$ медиана UA-Offside на 16\% ниже, чем у RANSAC, а при неинформативной $\sigma$ метод вырождается в устойчивую оценку с постоянным порогом. При доле $\rho$ устойчивой во времени ошибки детектора от 0 до 0,9 медиана UA-Offside с фильтром Калмана растёт на 29\%, оставаясь ниже покадровой оценки, но покрытие 95\%-го интервала падает до 83\%, то есть при коррелированных ошибках требуется поправка ковариации. AURC на синтетике по правилу $z$ на 78\% ниже, чем при фиксированном зазоре.
+Абляция покадрового метода показывает, что учёт неопределённости существен для слабого детектора (медиана ниже, а полнота выше, чем без весов), отказ от LM-уточнения увеличивает ошибку во всех режимах, а устойчивая функция потерь в уточнении даёт малый эффект. Метод устойчив к шуму калибровки неопределённости: при $\tau = 1$ медиана UA-Offside остаётся ниже, чем у RANSAC, а при неинформативной $\sigma$ метод вырождается в устойчивую оценку с постоянным порогом. При росте доли $\rho$ устойчивой во времени ошибки детектора медиана UA-Offside с фильтром Калмана растёт, оставаясь ниже покадровой оценки, но покрытие доверительного интервала заметно падает, то есть при коррелированных ошибках требуется поправка ковариации. AURC на синтетике по правилу $z$ существенно ниже, чем при фиксированном зазоре.
 
 \subsection{Реальные видео SoccerNet-GSR}
 
-\textit{Положение игрока.} На 78\,789 положениях игроков клипов оценки медиана абсолютной ошибки координаты $X$ у UA-Offside на 17\% ниже, чем у DLT, и на 35\% ниже, чем у RANSAC, 95-й процентиль~--- на 46 и 59\% соответственно. Интервалы по клипам пересекаются; заметно меньше у UA-Offside число грубых ошибок. Оценка $\sigma_X$ близка к калиброванной: медиана $z = |\text{ошибка } X|/\sigma_X$ равна 0,684 при ожидаемой 0,674, доли игроков с малым $z$ близки к ожидаемым; коэффициент Спирмена между $\sigma_X$ и ошибкой~--- 0,67. При сохранении половины игроков с наименьшей $\sigma_X$ медиана ошибки снижается на 49\%, 95-й процентиль~--- на 85\%.
+\textit{Положение игрока.} На 78\,789 положениях игроков клипов оценки медиана абсолютной ошибки координаты $X$ у UA-Offside ниже, чем у DLT и RANSAC, как и 95-й процентиль. Интервалы по клипам пересекаются; заметно меньше у UA-Offside число грубых ошибок. Оценка $\sigma_X$ близка к калиброванной: медиана $z = |\text{ошибка } X|/\sigma_X$ близка к ожидаемой, доли игроков с малым $z$ близки к ожидаемым; коэффициент Спирмена между $\sigma_X$ и ошибкой~--- 0,67. При сохранении половины игроков с наименьшей $\sigma_X$ медиана ошибки снижается примерно вдвое, а 95-й процентиль~--- в несколько раз.
 
-\textit{Решения.} Если игроки взяты из разметки, доля ошибочных знаков зазора составляет 3,0\% у UA-Offside; у DLT она на 23\% ниже, у RANSAC на 7\% выше. Ошибка определяется малыми зазорами: при зазоре менее 10~см она более чем в 20 раз выше, чем при зазоре от 1~м. Правило отказа $z < 1$ охватывает 96\% ситуаций и снижает ошибку на 53\%. Фильтр Калмана на реальном видео значимого выигрыша не дал: медиана ошибки и доля ошибочных решений снижаются не более чем на 7\%.
+\textit{Решения.} Если игроки взяты из разметки, доля ошибочных знаков зазора у UA-Offside, DLT и RANSAC близка и составляет 2--3\%. Ошибка определяется малыми зазорами: при зазоре менее 10~см она более чем в 20 раз выше, чем при зазоре от 1~м. Правило отказа $z < 1$ охватывает подавляющее большинство ситуаций и примерно вдвое снижает ошибку. Фильтр Калмана на реальном видео значимого выигрыша не дал: медиана ошибки и доля ошибочных решений снижаются незначительно.
 
-\textit{Бюджет ошибок.} Конвейер собран по ступеням на одних и тех же ситуациях (табл.~\ref{tab:budget}). Ошибка решения при известных игроках составляет около 4\%; когда людей находит детектор, она вырастает примерно в 3--4 раза, а в полностью автоматическом режиме~--- в 6--9 раз и при Keypoint R-CNN сопоставима с ошибкой тривиального ответа «офсайда нет». При верно найденной паре ошибка мала (1--7\%). Среди причин неверной пары выделяются выбор другой пары при верно найденных людях, неверно определённый вратарь и необнаруженный нападающий (по 11--16\% построенных сцен). Отказ по устойчивости выбора пары к альтернативным гипотезам повышает точность выданных решений на 7\% при охвате 48\%. Следовательно, узким местом является выбор людей и команд, а не калибровка камеры.
+\textit{Бюджет ошибок.} Конвейер собран по ступеням на одних и тех же ситуациях (табл.~\ref{tab:budget}). Ошибка решения при известных игроках составляет около 4\%; когда людей находит детектор, она вырастает в несколько раз, а в полностью автоматическом режиме при Keypoint R-CNN сопоставима с ошибкой тривиального ответа «офсайда нет». При верно найденной паре ошибка мала. Среди причин неверной пары выделяются выбор другой пары при верно найденных людях, неверно определённый вратарь и необнаруженный нападающий. Отказ по устойчивости выбора пары к альтернативным гипотезам повышает точность выданных решений при охвате менее половины ситуаций. Следовательно, узким местом является выбор людей и команд, а не калибровка камеры.
 
 \begin{table}[htbp]
 \caption{Бюджет ошибок решения UA-Offside на клипах оценки GSR (строки YOLO~--- 477 ситуаций, остальные~--- 504)}
@@ -355,7 +355,7 @@ YOLO (дообучен); автоматически, сторона из мет�
 
 \subsection{Скорость обработки}
 
-Сеть обрабатывает кадр за 10,3~мс на графический процессор NVIDIA T4 (пакеты по 16 кадров), геометрический блок UA-Offside на двух ядрах процессора~--- за 4,7~мс (MSAC, уточнение, ковариация), шаг фильтра Калмана~--- около 0,1~мс; RANSAC и DLT из OpenCV тратят 0,3 и 0,1~мс. Суммарно это около 67 кадров в секунду; в более консервативных условиях Colab (геометрия 20,6~мс)~--- около 32 кадров в секунду. Детектор людей Keypoint R-CNN тратит 203~мс на кадр $1280 \times 720$, поэтому конвейер с ним в реальном времени не работает; с дообученным YOLO11s (31~мс) вся цепочка укладывается примерно в 63~мс на кадр.
+Сеть обрабатывает кадр за 10,3~мс на графическом процессоре NVIDIA T4, геометрический блок UA-Offside на двух ядрах процессора~--- за 4,7~мс (MSAC, уточнение, ковариация); суммарно это около 67 кадров в секунду. В более консервативных условиях Colab скорость примерно вдвое ниже. Детектор людей Keypoint R-CNN слишком медленный для работы в реальном времени; с дообученным YOLO11s вся цепочка работает примерно со скоростью 16 кадров в секунду.
 
 % ============================================================
 \subsection{Обсуждение и ограничения}
@@ -367,115 +367,115 @@ YOLO (дообучен); автоматически, сторона из мет�
 % ============================================================
 \section{Заключение}
 
-Предложен метод UA-Offside для построения линии офсайда по ключевым точкам футбольного поля с оценкой погрешности в метрах. На тестовой выборке из 465 кадров набора данных SoccerNet медианная ошибка положения линии на 9\% меньше, чем у DLT. По сравнению с RANSAC ошибка меньше на 27\%, а по сравнению с LMedS~--- на 62\%. 95-й процентиль ошибки ниже на 21\% относительно DLT. Относительно RANSAC он ниже на 50\%, а относительно LMedS~--- на 83\%.
+Предложен метод UA-Offside для построения линии офсайда по ключевым точкам футбольного поля с оценкой погрешности в метрах. На тестовой выборке из 465 кадров набора данных SoccerNet медианная ошибка положения линии у UA-Offside ниже, чем у DLT, RANSAC и LMedS, а различие в 95-м процентиле ещё заметнее.
 
 Для дополнительного сравнения использована расширенная выборка из 1315 кадров. Общее подмножество для сопоставления методов включает 1246 кадров. На нём медианная ошибка UA-Offside на 10\% ниже, чем у DLT. По сравнению с RANSAC она ниже на 27\%.
 % ============================================================
 \begin{thebibliography}{99}
 
-\bibitem{r1} FIFA. Semi-automated offside technology to be used at FIFA World Cup 2022 / FIFA // FIFA : [сайт]. --- 2022. --- URL: \url{https://inside.fifa.com/en/media-releases/semi-automated-offside-technology-to-be-used-at-fifa-world-cup-2022-tm} (дата обращения: 16.12.2026).
+\bibitem{r1} FIFA. Semi-automated offside technology to be used at FIFA World Cup 2022 / FIFA // FIFA : [сайт]. -- 2022. -- URL: \url{https://inside.fifa.com/en/media-releases/semi-automated-offside-technology-to-be-used-at-fifa-world-cup-2022-tm} (дата обращения: 16.12.2026).
 
-\bibitem{r2} The IFAB. Laws of the Game 2026/27. Law 11 --- Offside / The IFAB // The IFAB : [сайт]. --- 2026. --- URL: \url{https://www.theifab.com/laws/latest/offside/} (дата обращения: 16.12.2026).
+\bibitem{r2} The IFAB. Laws of the Game 2026/27. Law 11 -- Offside / The IFAB // The IFAB : [сайт]. -- 2026. -- URL: \url{https://www.theifab.com/laws/latest/offside/} (дата обращения: 16.12.2026).
 
-\bibitem{r3} Cioppa, A. SoccerNet 2023 challenges results / A. Cioppa, S. Giancola, V. Somers [et al.] // Sports Engineering. --- 2024. --- Vol. 27, No. 2. --- Art. 24. --- DOI 10.1007/s12283-024-00466-4.
+\bibitem{r3} Cioppa, A. SoccerNet 2023 challenges results / A. Cioppa, S. Giancola, V. Somers [и др.] // Sports Engineering. -- 2024. -- Т. 27, № 2. -- Арт. 24. -- DOI 10.1007/s12283-024-00466-4.
 
-\bibitem{r4} Hartley, R. Multiple view geometry in computer vision / R. Hartley, A. Zisserman. --- 2nd ed. --- Cambridge : Cambridge University Press, 2004. --- 655 p. --- DOI 10.1017/CBO9780511811685.
+\bibitem{r4} Hartley, R. Multiple view geometry in computer vision / R. Hartley, A. Zisserman. -- 2-е изд. -- Cambridge : Cambridge University Press, 2004. -- 655 с. -- DOI 10.1017/CBO9780511811685.
 
-\bibitem{r5} Али, Б. Алгоритмы навигации беспилотных летательных аппаратов с использованием систем технического зрения / Б. Али, Р. Н. Садеков, В. В. Цодокова // Гироскопия и навигация. --- 2022. --- Т. 30, № 4(119). --- С. 87--105. --- DOI 10.17285/0869-7035.00105. --- EDN ETCJST.
+\bibitem{r5} Али, Б. Алгоритмы навигации беспилотных летательных аппаратов с использованием систем технического зрения / Б. Али, Р. Н. Садеков, В. В. Цодокова // Гироскопия и навигация. -- 2022. -- Т. 30, № 4(119). -- С. 87-105. -- DOI 10.17285/0869-7035.00105. -- EDN ETCJST.
 
-\bibitem{r6} Homayounfar, N. Sports field localization via deep structured models / N. Homayounfar, S. Fidler, R. Urtasun // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). --- Honolulu, HI, USA : IEEE, 2017. --- P. 4012--4020. --- DOI 10.1109/CVPR.2017.427.
+\bibitem{r6} Homayounfar, N. Sports field localization via deep structured models / N. Homayounfar, S. Fidler, R. Urtasun // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). -- Honolulu, HI, USA : IEEE, 2017. -- С. 4012-4020. -- DOI 10.1109/CVPR.2017.427.
 
-\bibitem{r7} Chen, J. Sports camera calibration via synthetic data / J. Chen, J. J. Little // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). --- 2019. --- P. 2497--2504. --- DOI 10.1109/CVPRW.2019.00305.
+\bibitem{r7} Chen, J. Sports camera calibration via synthetic data / J. Chen, J. J. Little // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). -- 2019. -- С. 2497-2504. -- DOI 10.1109/CVPRW.2019.00305.
 
-\bibitem{r8} Sha, L. End-to-end camera calibration for broadcast videos / L. Sha, J. Hobbs, P. Felsen [et al.] // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). --- Seattle, WA, USA : IEEE, 2020. --- P. 13624--13633. --- DOI 10.1109/CVPR42600.2020.01364.
+\bibitem{r8} Sha, L. End-to-end camera calibration for broadcast videos / L. Sha, J. Hobbs, P. Felsen [и др.] // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). -- Seattle, WA, USA : IEEE, 2020. -- С. 13624-13633. -- DOI 10.1109/CVPR42600.2020.01364.
 
-\bibitem{r9} Jiang, W. Optimizing through learned errors for accurate sports field registration / W. Jiang, J. C. G. Higuera, B. Angles, W. Sun, M. Javan, K. M. Yi // Proceedings of the IEEE Winter Conference on Applications of Computer Vision (WACV). --- Snowmass, CO, USA : IEEE, 2020. --- P. 201--210. --- DOI 10.1109/WACV45572.2020.9093581.
+\bibitem{r9} Jiang, W. Optimizing through learned errors for accurate sports field registration / W. Jiang, J. C. G. Higuera, B. Angles, W. Sun, M. Javan, K. M. Yi // Proceedings of the IEEE Winter Conference on Applications of Computer Vision (WACV). -- Snowmass, CO, USA : IEEE, 2020. -- С. 201-210. -- DOI 10.1109/WACV45572.2020.9093581.
 
-\bibitem{r10} Nie, X. A robust and efficient framework for sports-field registration / X. Nie, S. Chen, R. Hamid // Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV). --- 2021. --- P. 1936--1944. --- DOI 10.1109/WACV48630.2021.00198.
+\bibitem{r10} Nie, X. A robust and efficient framework for sports-field registration / X. Nie, S. Chen, R. Hamid // Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV). -- 2021. -- С. 1936-1944. -- DOI 10.1109/WACV48630.2021.00198.
 
-\bibitem{r11} Theiner, J. TVCalib: camera calibration for sports field registration in soccer / J. Theiner, R. Ewerth // Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV). --- Waikoloa, HI, USA : IEEE, 2023. --- P. 1166--1175. --- DOI 10.1109/WACV56688.2023.00122.
+\bibitem{r11} Theiner, J. TVCalib: camera calibration for sports field registration in soccer / J. Theiner, R. Ewerth // Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV). -- Waikoloa, HI, USA : IEEE, 2023. -- С. 1166-1175. -- DOI 10.1109/WACV56688.2023.00122.
 
-\bibitem{r12} Falaleev, N. S. Enhancing soccer camera calibration through keypoint exploitation / N. S. Falaleev, R. Chen // Proceedings of the 7th ACM International Workshop on Multimedia Content Analysis in Sports (MMSports '24). --- New York : ACM, 2024. --- P. 65--73. --- DOI 10.1145/3689061.3689074.
+\bibitem{r12} Falaleev, N. S. Enhancing soccer camera calibration through keypoint exploitation / N. S. Falaleev, R. Chen // Proceedings of the 7th ACM International Workshop on Multimedia Content Analysis in Sports (MMSports '24). -- New York : ACM, 2024. -- С. 65-73. -- DOI 10.1145/3689061.3689074.
 
-\bibitem{r13} Gutiérrez-Pérez, M. PnLCalib: sports field registration via points and lines optimization / M. Gutiérrez-Pérez, A. Agudo // Computer Vision and Image Understanding. --- 2026. --- Vol. 267. --- Art. 104712. --- DOI 10.1016/j.cviu.2026.104712.
+\bibitem{r13} Gutiérrez-Pérez, M. PnLCalib: sports field registration via points and lines optimization / M. Gutiérrez-Pérez, A. Agudo // Computer Vision and Image Understanding. -- 2026. -- Т. 267. -- Арт. 104712. -- DOI 10.1016/j.cviu.2026.104712.
 
-\bibitem{r14} Yang, H. SoccerMaster: a vision foundation model for soccer understanding / H. Yang, J. Rao, H. Wu, W. Xie // arXiv : [сайт]. --- 2025. --- URL: \url{https://arxiv.org/abs/2512.11016} (дата обращения: 07.11.2026).
+\bibitem{r14} Yang, H. SoccerMaster: a vision foundation model for soccer understanding / H. Yang, J. Rao, H. Wu, W. Xie // arXiv : [сайт]. -- 2025. -- URL: \url{https://arxiv.org/abs/2512.11016} (дата обращения: 07.11.2026).
 
-\bibitem{r15} Харлашкина, А. В. Сравнительный анализ архитектур нейронных сетей для 3D-оценки позы спортсмена при выполнении прыжковых элементов фигурного катания / А. В. Харлашкина // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : Сборник статей научно-технологического семинара кафедры \textquotedbl{}Инженерной кибернетики\textquotedbl{}, Москва, 26 июня 2026 года. Выпуск 6. --- Москва : Национальный исследовательский технологический университет \textquotedbl{}МИСИС\textquotedbl{}, 2026. --- С. 125--133.
+\bibitem{r15} Харлашкина, А. В. Сравнительный анализ архитектур нейронных сетей для 3D-оценки позы спортсмена при выполнении прыжковых элементов фигурного катания / А. В. Харлашкина // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : Сборник статей научно-технологического семинара кафедры \textquotedbl{}Инженерной кибернетики\textquotedbl{}, Москва, 26 июня 2026 года. Выпуск 6. -- Москва : Национальный исследовательский технологический университет \textquotedbl{}МИСИС\textquotedbl{}, 2026. -- С. 125-133.
 
-\bibitem{rchess} Чикин, П. С. Помощник для игры в шахматы на основе технического зрения / П. С. Чикин, М. В. Зайцев // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : Сборник статей научно-технологического семинара кафедры \textquotedbl{}Инженерной кибернетики\textquotedbl{}, Москва, 26 декабря 2025 года. Выпуск 5. --- Москва : Национальный исследовательский технологический университет \textquotedbl{}МИСИС\textquotedbl{}, 2026. --- С. 130--138. --- EDN WGMRPT.
+\bibitem{rchess} Чикин, П. С. Помощник для игры в шахматы на основе технического зрения / П. С. Чикин, М. В. Зайцев // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : Сборник статей научно-технологического семинара кафедры \textquotedbl{}Инженерной кибернетики\textquotedbl{}, Москва, 26 декабря 2025 года. Выпуск 5. -- Москва : Национальный исследовательский технологический университет \textquotedbl{}МИСИС\textquotedbl{}, 2026. -- С. 130-138. -- EDN WGMRPT.
 
-\bibitem{r16} Desai, S. Real time offside detection using a single camera in soccer / S. Desai // arXiv : [сайт]. --- 2025. --- URL: \url{https://arxiv.org/abs/2502.16030} (дата обращения: 07.11.2026).
+\bibitem{r16} Desai, S. Real time offside detection using a single camera in soccer / S. Desai // arXiv : [сайт]. -- 2025. -- URL: \url{https://arxiv.org/abs/2502.16030} (дата обращения: 07.11.2026).
 
-\bibitem{r17} Manchado, A. AI driven soccer analysis using computer vision / A. Manchado, T. Cellio, J. Keane, Y. Wang // arXiv : [сайт]. --- 2026. --- URL: \url{https://arxiv.org/abs/2604.08722} (дата обращения: 07.11.2026).
+\bibitem{r17} Manchado, A. AI driven soccer analysis using computer vision / A. Manchado, T. Cellio, J. Keane, Y. Wang // arXiv : [сайт]. -- 2026. -- URL: \url{https://arxiv.org/abs/2604.08722} (дата обращения: 07.11.2026).
 
-\bibitem{r18} Hartley, R. I. In defense of the eight-point algorithm / R. I. Hartley // IEEE Transactions on Pattern Analysis and Machine Intelligence. --- 1997. --- Vol. 19, No. 6. --- P. 580--593. --- DOI 10.1109/34.601246.
+\bibitem{r18} Hartley, R. I. In defense of the eight-point algorithm / R. I. Hartley // IEEE Transactions on Pattern Analysis and Machine Intelligence. -- 1997. -- Т. 19, № 6. -- С. 580-593. -- DOI 10.1109/34.601246.
 
-\bibitem{r19} Fischler, M. A. Random sample consensus: a paradigm for model fitting with applications to image analysis and automated cartography / M. A. Fischler, R. C. Bolles // Communications of the ACM. --- 1981. --- Vol. 24, No. 6. --- P. 381--395. --- DOI 10.1145/358669.358692.
+\bibitem{r19} Fischler, M. A. Random sample consensus: a paradigm for model fitting with applications to image analysis and automated cartography / M. A. Fischler, R. C. Bolles // Communications of the ACM. -- 1981. -- Т. 24, № 6. -- С. 381-395. -- DOI 10.1145/358669.358692.
 
-\bibitem{r20} Torr, P. H. S. MLESAC: a new robust estimator with application to estimating image geometry / P. H. S. Torr, A. Zisserman // Computer Vision and Image Understanding. --- 2000. --- Vol. 78, No. 1. --- P. 138--156. --- DOI 10.1006/cviu.1999.0832.
+\bibitem{r20} Torr, P. H. S. MLESAC: a new robust estimator with application to estimating image geometry / P. H. S. Torr, A. Zisserman // Computer Vision and Image Understanding. -- 2000. -- Т. 78, № 1. -- С. 138-156. -- DOI 10.1006/cviu.1999.0832.
 
-\bibitem{r21} Rousseeuw, P. J. Least median of squares regression / P. J. Rousseeuw // Journal of the American Statistical Association. --- 1984. --- Vol. 79, No. 388. --- P. 871--880. --- DOI 10.1080/01621459.1984.10477105.
+\bibitem{r21} Rousseeuw, P. J. Least median of squares regression / P. J. Rousseeuw // Journal of the American Statistical Association. -- 1984. -- Т. 79, № 388. -- С. 871-880. -- DOI 10.1080/01621459.1984.10477105.
 
-\bibitem{r22} Barath, D. MAGSAC: marginalizing sample consensus / D. Barath, J. Matas, J. Noskova // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). --- Long Beach, CA, USA : IEEE, 2019. --- P. 10197--10205. --- DOI 10.1109/CVPR.2019.01044.
+\bibitem{r22} Barath, D. MAGSAC: marginalizing sample consensus / D. Barath, J. Matas, J. Noskova // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). -- Long Beach, CA, USA : IEEE, 2019. -- С. 10197-10205. -- DOI 10.1109/CVPR.2019.01044.
 
-\bibitem{r23} Barath, D. MAGSAC++, a fast, reliable and accurate robust estimator / D. Barath, J. Noskova, M. Ivashechkin, J. Matas // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). --- Seattle, WA, USA : IEEE, 2020. --- P. 1301--1309. --- DOI 10.1109/CVPR42600.2020.00138.
+\bibitem{r23} Barath, D. MAGSAC++, a fast, reliable and accurate robust estimator / D. Barath, J. Noskova, M. Ivashechkin, J. Matas // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). -- Seattle, WA, USA : IEEE, 2020. -- С. 1301-1309. -- DOI 10.1109/CVPR42600.2020.00138.
 
-\bibitem{r24} Levenberg, K. A method for the solution of certain non-linear problems in least squares / K. Levenberg // Quarterly of Applied Mathematics. --- 1944. --- Vol. 2, No. 2. --- P. 164--168. --- DOI 10.1090/qam/10666.
+\bibitem{r24} Levenberg, K. A method for the solution of certain non-linear problems in least squares / K. Levenberg // Quarterly of Applied Mathematics. -- 1944. -- Т. 2, № 2. -- С. 164-168. -- DOI 10.1090/qam/10666.
 
-\bibitem{r25} Marquardt, D. W. An algorithm for least-squares estimation of nonlinear parameters / D. W. Marquardt // Journal of the Society for Industrial and Applied Mathematics. --- 1963. --- Vol. 11, No. 2. --- P. 431--441. --- DOI 10.1137/0111030.
+\bibitem{r25} Marquardt, D. W. An algorithm for least-squares estimation of nonlinear parameters / D. W. Marquardt // Journal of the Society for Industrial and Applied Mathematics. -- 1963. -- Т. 11, № 2. -- С. 431-441. -- DOI 10.1137/0111030.
 
-\bibitem{r26} Criminisi, A. A plane measuring device / A. Criminisi, I. Reid, A. Zisserman // Image and Vision Computing. --- 1999. --- Vol. 17, No. 8. --- P. 625--634. --- DOI 10.1016/S0262-8856(98)00183-8.
+\bibitem{r26} Criminisi, A. A plane measuring device / A. Criminisi, I. Reid, A. Zisserman // Image and Vision Computing. -- 1999. -- Т. 17, № 8. -- С. 625-634. -- DOI 10.1016/S0262-8856(98)00183-8.
 
-\bibitem{r27} Newell, A. Stacked hourglass networks for human pose estimation / A. Newell, K. Yang, J. Deng // Computer Vision --- ECCV 2016 : 14th European Conference, Amsterdam, The Netherlands, October 11--14, 2016, Proceedings. Part VIII. --- Cham : Springer, 2016. --- Vol. 9912. --- P. 483--499. --- DOI 10.1007/978-3-319-46484-8\_29.
+\bibitem{r27} Newell, A. Stacked hourglass networks for human pose estimation / A. Newell, K. Yang, J. Deng // Computer Vision -- ECCV 2016 : 14th European Conference, Amsterdam, The Netherlands, October 11--14, 2016, Proceedings. Part VIII. -- Cham : Springer, 2016. -- Т. 9912. -- С. 483-499. -- DOI 10.1007/978-3-319-46484-8\_29.
 
-\bibitem{r28} Sun, K. Deep high-resolution representation learning for human pose estimation / K. Sun, B. Xiao, D. Liu, J. Wang // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). --- Long Beach, CA, USA : IEEE, 2019. --- P. 5686--5696. --- DOI 10.1109/CVPR.2019.00584.
+\bibitem{r28} Sun, K. Deep high-resolution representation learning for human pose estimation / K. Sun, B. Xiao, D. Liu, J. Wang // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). -- Long Beach, CA, USA : IEEE, 2019. -- С. 5686-5696. -- DOI 10.1109/CVPR.2019.00584.
 
-\bibitem{r29} Nibali, A. Numerical coordinate regression with convolutional neural networks / A. Nibali, Z. He, S. Morgan, L. Prendergast // arXiv : [сайт]. --- 2018. --- URL: \url{https://arxiv.org/abs/1801.07372} (дата обращения: 07.11.2026).
+\bibitem{r29} Nibali, A. Numerical coordinate regression with convolutional neural networks / A. Nibali, Z. He, S. Morgan, L. Prendergast // arXiv : [сайт]. -- 2018. -- URL: \url{https://arxiv.org/abs/1801.07372} (дата обращения: 07.11.2026).
 
-\bibitem{r30} Kendall, A. What uncertainties do we need in Bayesian deep learning for computer vision? / A. Kendall, Y. Gal // Advances in Neural Information Processing Systems (NeurIPS). --- 2017. --- Vol. 30. --- P. 5574--5584.
+\bibitem{r30} Kendall, A. What uncertainties do we need in Bayesian deep learning for computer vision? / A. Kendall, Y. Gal // Advances in Neural Information Processing Systems (NeurIPS). -- 2017. -- Т. 30. -- С. 5574-5584.
 
-\bibitem{r31} Guo, C. On calibration of modern neural networks / C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger // Proceedings of the 34th International Conference on Machine Learning (ICML). --- Sydney, Australia : PMLR, 2017. --- Vol. 70. --- P. 1321--1330.
+\bibitem{r31} Guo, C. On calibration of modern neural networks / C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger // Proceedings of the 34th International Conference on Machine Learning (ICML). -- Sydney, Australia : PMLR, 2017. -- Т. 70. -- С. 1321-1330.
 
-\bibitem{r32} He, K. Deep residual learning for image recognition / K. He, X. Zhang, S. Ren, J. Sun // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). --- Las Vegas, NV, USA : IEEE, 2016. --- P. 770--778. --- DOI 10.1109/CVPR.2016.90.
+\bibitem{r32} He, K. Deep residual learning for image recognition / K. He, X. Zhang, S. Ren, J. Sun // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). -- Las Vegas, NV, USA : IEEE, 2016. -- С. 770-778. -- DOI 10.1109/CVPR.2016.90.
 
-\bibitem{r33} Lin, T.-Y. Feature pyramid networks for object detection / T.-Y. Lin, P. Dollár, R. Girshick [et al.] // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). --- Honolulu, HI, USA : IEEE, 2017. --- P. 2117--2125. --- DOI 10.1109/CVPR.2017.106.
+\bibitem{r33} Lin, T.-Y. Feature pyramid networks for object detection / T.-Y. Lin, P. Dollár, R. Girshick [и др.] // Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). -- Honolulu, HI, USA : IEEE, 2017. -- С. 2117-2125. -- DOI 10.1109/CVPR.2017.106.
 
-\bibitem{r34} Kalman, R. E. A new approach to linear filtering and prediction problems / R. E. Kalman // Journal of Basic Engineering. --- 1960. --- Vol. 82, No. 1. --- P. 35--45. --- DOI 10.1115/1.3662552.
+\bibitem{r34} Kalman, R. E. A new approach to linear filtering and prediction problems / R. E. Kalman // Journal of Basic Engineering. -- 1960. -- Т. 82, № 1. -- С. 35-45. -- DOI 10.1115/1.3662552.
 
-\bibitem{r35} Geifman, Y. Selective classification for deep neural networks / Y. Geifman, R. El-Yaniv // Advances in Neural Information Processing Systems (NeurIPS). --- 2017. --- Vol. 30. --- P. 4878--4887.
+\bibitem{r35} Geifman, Y. Selective classification for deep neural networks / Y. Geifman, R. El-Yaniv // Advances in Neural Information Processing Systems (NeurIPS). -- 2017. -- Т. 30. -- С. 4878-4887.
 
-\bibitem{r36} Efron, B. An introduction to the bootstrap / B. Efron, R. J. Tibshirani. --- New York : Chapman \& Hall, 1993. --- 436 p.
+\bibitem{r36} Efron, B. An introduction to the bootstrap / B. Efron, R. J. Tibshirani. -- New York : Chapman \& Hall, 1993. -- 436 с.
 
-\bibitem{r37} Loshchilov, I. Decoupled weight decay regularization / I. Loshchilov, F. Hutter // Proceedings of the 7th International Conference on Learning Representations (ICLR). --- New Orleans, LA, USA, 6--9 May 2019. --- OpenReview.net, 2019. --- URL: \url{https://openreview.net/forum?id=Bkg6RiCqY7} (дата обращения: 16.12.2026).
+\bibitem{r37} Loshchilov, I. Decoupled weight decay regularization / I. Loshchilov, F. Hutter // Proceedings of the 7th International Conference on Learning Representations (ICLR). -- New Orleans, LA, USA, 6--9 May 2019. -- OpenReview.net, 2019. -- URL: \url{https://openreview.net/forum?id=Bkg6RiCqY7} (дата обращения: 16.12.2026).
 
-\bibitem{r38} Smith, L. N. Super-convergence: very fast training of neural networks using large learning rates / L. N. Smith, N. Topin // arXiv : [сайт]. --- 2017. --- URL: \url{https://arxiv.org/abs/1708.07120} (дата обращения: 07.11.2026).
+\bibitem{r38} Smith, L. N. Super-convergence: very fast training of neural networks using large learning rates / L. N. Smith, N. Topin // arXiv : [сайт]. -- 2017. -- URL: \url{https://arxiv.org/abs/1708.07120} (дата обращения: 07.11.2026).
 
-\bibitem{r39} Paszke, A. PyTorch: an imperative style, high-performance deep learning library / A. Paszke, S. Gross, F. Massa [et al.] // Advances in Neural Information Processing Systems (NeurIPS). --- 2019. --- Vol. 32. --- P. 8026--8037.
+\bibitem{r39} Paszke, A. PyTorch: an imperative style, high-performance deep learning library / A. Paszke, S. Gross, F. Massa [и др.] // Advances in Neural Information Processing Systems (NeurIPS). -- 2019. -- Т. 32. -- С. 8026-8037.
 
-\bibitem{r40} Virtanen, P. SciPy 1.0: fundamental algorithms for scientific computing in Python / P. Virtanen, R. Gommers, T. E. Oliphant [et al.] // Nature Methods. --- 2020. --- Vol. 17. --- P. 261--272. --- DOI 10.1038/s41592-019-0686-2.
+\bibitem{r40} Virtanen, P. SciPy 1.0: fundamental algorithms for scientific computing in Python / P. Virtanen, R. Gommers, T. E. Oliphant [и др.] // Nature Methods. -- 2020. -- Т. 17. -- С. 261-272. -- DOI 10.1038/s41592-019-0686-2.
 
-\bibitem{r41} Giancola, S. SoccerNet: a scalable dataset for action spotting in soccer videos / S. Giancola, M. Amine, T. Dghaily, B. Ghanem // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). --- Salt Lake City, UT, USA : IEEE, 2018. --- P. 1711--1721. --- DOI 10.1109/CVPRW.2018.00223.
+\bibitem{r41} Giancola, S. SoccerNet: a scalable dataset for action spotting in soccer videos / S. Giancola, M. Amine, T. Dghaily, B. Ghanem // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). -- Salt Lake City, UT, USA : IEEE, 2018. -- С. 1711-1721. -- DOI 10.1109/CVPRW.2018.00223.
 
-\bibitem{r42} Deliège, A. SoccerNet-v2: a dataset and benchmarks for holistic understanding of broadcast soccer videos / A. Deliège, A. Cioppa, S. Giancola [et al.] // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). --- Nashville, TN, USA : IEEE, 2021. --- P. 4508--4519. --- DOI 10.1109/CVPRW53098.2021.00508.
+\bibitem{r42} Deliège, A. SoccerNet-v2: a dataset and benchmarks for holistic understanding of broadcast soccer videos / A. Deliège, A. Cioppa, S. Giancola [и др.] // Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW). -- Nashville, TN, USA : IEEE, 2021. -- С. 4508-4519. -- DOI 10.1109/CVPRW53098.2021.00508.
 
-\bibitem{r43} Cioppa, A. Scaling up SoccerNet with multi-view spatial localization and re-identification / A. Cioppa, A. Deliège, S. Giancola [et al.] // Scientific Data. --- 2022. --- Vol. 9. --- Art. 355. --- DOI 10.1038/s41597-022-01469-1.
+\bibitem{r43} Cioppa, A. Scaling up SoccerNet with multi-view spatial localization and re-identification / A. Cioppa, A. Deliège, S. Giancola [и др.] // Scientific Data. -- 2022. -- Т. 9. -- Арт. 355. -- DOI 10.1038/s41597-022-01469-1.
 
-\bibitem{rcal} SoccerNet. SoccerNet Camera Calibration Challenge / SoccerNet // GitHub : [сайт]. --- 2023. --- URL: \url{https://github.com/SoccerNet/sn-calibration} (дата обращения: 13.12.2026).
+\bibitem{rcal} SoccerNet. SoccerNet Camera Calibration Challenge / SoccerNet // GitHub : [сайт]. -- 2023. -- URL: \url{https://github.com/SoccerNet/sn-calibration} (дата обращения: 13.12.2026).
 
-\bibitem{rsndataset} SoccerNet. SoccerNet Camera Calibration 2023 / SoccerNet // Hugging Face : [набор данных]. --- 2023. --- URL: \url{https://huggingface.co/datasets/SoccerNet/SN-Calibration-2023} (дата обращения: 16.12.2026).
+\bibitem{rsndataset} SoccerNet. SoccerNet Camera Calibration 2023 / SoccerNet // Hugging Face : [набор данных]. -- 2023. -- URL: \url{https://huggingface.co/datasets/SoccerNet/SN-Calibration-2023} (дата обращения: 16.12.2026).
 
-\bibitem{r44} Somers, V. SoccerNet game state reconstruction: end-to-end athlete tracking and identification on a minimap / V. Somers, V. Joos, A. Cioppa [et al.] // arXiv : [сайт]. --- 2024. --- URL: \url{https://arxiv.org/abs/2404.11335} (дата обращения: 23.11.2026).
+\bibitem{r44} Somers, V. SoccerNet game state reconstruction: end-to-end athlete tracking and identification on a minimap / V. Somers, V. Joos, A. Cioppa [и др.] // arXiv : [сайт]. -- 2024. -- URL: \url{https://arxiv.org/abs/2404.11335} (дата обращения: 23.11.2026).
 
-\bibitem{rgsr} SoccerNet. SoccerNet Game State Reconstruction / SoccerNet // GitHub : [сайт]. --- 2024. --- URL: \url{https://github.com/SoccerNet/sn-gamestate} (дата обращения: 13.12.2026).
+\bibitem{rgsr} SoccerNet. SoccerNet Game State Reconstruction / SoccerNet // GitHub : [сайт]. -- 2024. -- URL: \url{https://github.com/SoccerNet/sn-gamestate} (дата обращения: 13.12.2026).
 
-\bibitem{rcode} m2300186-art. UA-Offside: исследовательский код, генератор синтетического тестового набора и результаты экспериментов / m2300186-art // GitHub : [сайт]. --- 2026. --- URL: \url{https://github.com/m2300186-art/misis-article/tree/main/offside-code} (дата обращения: 15.12.2026).
+\bibitem{rcode} m2300186-art. UA-Offside: исследовательский код, генератор синтетического тестового набора и результаты экспериментов / m2300186-art // GitHub : [сайт]. -- 2026. -- URL: \url{https://github.com/m2300186-art/misis-article/tree/main/offside-code} (дата обращения: 15.12.2026).
 
-\bibitem{r45} He, K. Mask R-CNN / K. He, G. Gkioxari, P. Dollár, R. Girshick // Proceedings of the IEEE International Conference on Computer Vision (ICCV). --- Venice, Italy : IEEE, 2017. --- P. 2961--2969. --- DOI 10.1109/ICCV.2017.322.
+\bibitem{r45} He, K. Mask R-CNN / K. He, G. Gkioxari, P. Dollár, R. Girshick // Proceedings of the IEEE International Conference on Computer Vision (ICCV). -- Venice, Italy : IEEE, 2017. -- С. 2961-2969. -- DOI 10.1109/ICCV.2017.322.
 
-\bibitem{r46} Jocher, G. Ultralytics YOLO11 / G. Jocher, J. Qiu // GitHub : [сайт]. --- 2024. --- URL: \url{https://github.com/ultralytics/ultralytics} (дата обращения: 24.11.2026).
+\bibitem{r46} Jocher, G. Ultralytics YOLO11 / G. Jocher, J. Qiu // GitHub : [сайт]. -- 2024. -- URL: \url{https://github.com/ultralytics/ultralytics} (дата обращения: 24.11.2026).
 
-\bibitem{r47} Bradski, G. The OpenCV library / G. Bradski // Dr. Dobb's Journal of Software Tools. --- 2000. --- Vol. 25, No. 11. --- P. 120--125.
+\bibitem{r47} Bradski, G. The OpenCV library / G. Bradski // Dr. Dobb's Journal of Software Tools. -- 2000. -- Т. 25, № 11. -- С. 120-125.
 
 \end{thebibliography}
 
